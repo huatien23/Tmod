@@ -211,8 +211,12 @@ cmus.write_text(s.replace(old, old + '\n\tfind "$TERMUX_PKG_MASSAGEDIR" -type f 
 configure = root / 'scripts/build/termux_step_massage.sh'
 s = configure.read_text()
 old = 'termux_step_massage() {\n\t[ "$TERMUX_PKG_METAPACKAGE" = "true" ] && return\n'
-new = old + '\n\tif [[ "$TERMUX_PKG_NAME" == "cmus" ]]; then\n\t\tfind . -type f -name \'*.la\' -delete\n\tfi\n'
+new = old
 assert s.count(old) == 1, 'massage step changed upstream'
+s = s.replace(old, new, 1)
+old = '\tcd "$TERMUX_PKG_MASSAGEDIR/$TERMUX_PREFIX_CLASSICAL"\n'
+new = old + '\n\tif [[ "$TERMUX_PKG_NAME" == "cmus" ]]; then\n\t\tfind . -type f -name \'*.la\' -delete\n\tfi\n'
+assert s.count(old) == 1, 'massage directory changed upstream'
 configure.write_text(s.replace(old, new, 1))
 
 termux_tools = root / 'packages/termux-tools/build.sh'
