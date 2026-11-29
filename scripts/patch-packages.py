@@ -202,15 +202,18 @@ docbook.write_text(s)
 # Remove only stray archives from cmus' staging tree before package validation.
 cmus = root / 'packages/cmus/build.sh'
 s = cmus.read_text()
-old = '''termux_step_post_massage() {
-	# it's weakly linked and we do funny stuff with it, so ensure it actually got linked properly
-'''
-new = '''termux_step_post_massage() {
-	find "$TERMUX_PKG_MASSAGEDIR" -type f -name '*.la' -delete
-	# it's weakly linked and we do funny stuff with it, so ensure it actually got linked properly
-'''
+old = 'termux_step_post_massage() {'
 assert s.count(old) == 1, 'cmus post-massage step changed upstream'
-cmus.write_text(s.replace(old, new))
+cmus.write_text(s.replace(old, old + '\n\tfind "$TERMUX_PKG_MASSAGEDIR" -type f -name \'*.la\' -delete', 1))
+
+# The common massage step runs after package-specific post-massage hooks.
+# Remove cmus archives there as the final guard before package validation.
+configure = root / 'scripts/build/termux_step_massage.sh'
+s = configure.read_text()
+old = 'termux_step_massage() {\n\t[ "$TERMUX_PKG_METAPACKAGE" = "true" ] && return\n'
+new = old + '\n\tif [[ "$TERMUX_PKG_NAME" == "cmus" ]]; then\n\t\tfind . -type f -name \'*.la\' -delete\n\tfi\n'
+assert s.count(old) == 1, 'massage step changed upstream'
+configure.write_text(s.replace(old, new, 1))
 
 termux_tools = root / 'packages/termux-tools/build.sh'
 s = termux_tools.read_text()
