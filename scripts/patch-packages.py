@@ -197,6 +197,21 @@ for version, filename in (
     s = s.replace(old, new)
 docbook.write_text(s)
 
+# The synthesized libtool archives are needed while compiling dependants, but
+# cmus can accidentally copy one from the shared prefix into its own package.
+# Remove only stray archives from cmus' staging tree before package validation.
+cmus = root / 'packages/cmus/build.sh'
+s = cmus.read_text()
+old = '''termux_step_post_massage() {
+	# it's weakly linked and we do funny stuff with it, so ensure it actually got linked properly
+'''
+new = '''termux_step_post_massage() {
+	find "$TERMUX_PKG_MASSAGEDIR" -type f -name '*.la' -delete
+	# it's weakly linked and we do funny stuff with it, so ensure it actually got linked properly
+'''
+assert s.count(old) == 1, 'cmus post-massage step changed upstream'
+cmus.write_text(s.replace(old, new))
+
 termux_tools = root / 'packages/termux-tools/build.sh'
 s = termux_tools.read_text()
 old = 'termux_step_pre_configure() {\n\tautoreconf -vfi\n}'
