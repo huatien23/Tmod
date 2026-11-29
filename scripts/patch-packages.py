@@ -202,6 +202,9 @@ docbook.write_text(s)
 # Remove only stray archives from cmus' staging tree before package validation.
 cmus = root / 'packages/cmus/build.sh'
 s = cmus.read_text()
+old = 'TERMUX_PKG_BUILD_IN_SRC=true\n'
+assert s.count(old) == 1, 'cmus build mode changed upstream'
+s = s.replace(old, old + 'TERMUX_PKG_RM_AFTER_INSTALL="lib/*.la"\n', 1)
 old = 'termux_step_post_massage() {'
 assert s.count(old) == 1, 'cmus post-massage step changed upstream'
 cmus.write_text(s.replace(old, old + '\n\tfind "$TERMUX_PKG_MASSAGEDIR" -type f -name \'*.la\' -delete', 1))
