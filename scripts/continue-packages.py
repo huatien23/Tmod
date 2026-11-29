@@ -145,10 +145,10 @@ def repo_missing_count():
             for asset in rel.get('assets') or []:
                 if asset['name'] not in ('Packages.gz', 'Packages'):
                     continue
-                code, index = request(asset['browser_download_url'], headers={'User-Agent': 'tmod-continue'})
-                if code != 200:
+                try:
+                    raw = download_redirect(asset['browser_download_url'])
+                except (urllib.error.HTTPError, urllib.error.URLError, RuntimeError):
                     continue
-                raw = index
                 if asset['name'].endswith('.gz'):
                     have |= package_names(raw)
                 else:
