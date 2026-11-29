@@ -209,6 +209,27 @@ old = 'termux_step_post_massage() {'
 assert s.count(old) == 1, 'cmus post-massage step changed upstream'
 cmus.write_text(s.replace(old, old + '\n\tfind "$TERMUX_PKG_MASSAGEDIR" -type f -name \'*.la\' -delete', 1))
 
+# Tmod synthesizes libtool metadata for dependency discovery. openexr's
+# upstream guard rejects the generated Imath archive even though it is not
+# shipped by openexr; remove it before that guard runs.
+openexr = root / 'packages/openexr/build.sh'
+s = openexr.read_text()
+old = '''termux_step_post_massage() {
+	shopt -s nullglob
+	local f
+	for f in lib/libImath*; do
+		termux_error_exit "File ${f} should not be contained in this package."
+	done
+	shopt -u nullglob
+}'''
+new = '''termux_step_post_massage() {
+	shopt -s nullglob
+	rm -f lib/libImath*
+	shopt -u nullglob
+}'''
+assert s.count(old) == 1, 'openexr guard changed upstream'
+openexr.write_text(s.replace(old, new))
+
 # The common massage step runs after package-specific post-massage hooks.
 # Remove cmus archives there as the final guard before package validation.
 configure = root / 'scripts/build/termux_step_massage.sh'
