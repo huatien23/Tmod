@@ -143,6 +143,12 @@ def repo_missing_count():
             if not rel['tag_name'].startswith(('tmod-main-', 'tmod-batch-', 'tmod-retry-')):
                 continue
             for asset in rel.get('assets') or []:
+                # Release metadata already contains every deb asset. Debian
+                # package names cannot contain underscores, so this avoids
+                # downloading hundreds of redirected Packages indexes.
+                if asset['name'].endswith('.deb'):
+                    have.add(asset['name'].split('_', 1)[0])
+                    continue
                 if asset['name'] not in ('Packages.gz', 'Packages'):
                     continue
                 try:
