@@ -8,16 +8,6 @@ cabal-install
 cccc
 chicken
 ckermit
-codex
-darcs
-deno
-etsh
-fish
-gdal
-git-annex
-git-cliff
-gobang
-hledger
 hledger-ui
 hunspell-fr
 hunspell-hu
