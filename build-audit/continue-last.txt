@@ -53,4 +53,3 @@ termux-gui-bash
 vcsh
 xmppc
 zssh
-zug
