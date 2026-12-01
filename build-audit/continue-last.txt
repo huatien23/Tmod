@@ -5,7 +5,9 @@ asciinema
 awscli
 biome2
 cabal-install
+cccc
 chicken
+ckermit
 darcs
 deno
 fish
