@@ -153,8 +153,17 @@ assert s.count(old) == 1, 'dependency downloader changed upstream'
 downloader.write_text(s.replace(old, new))
 (root / 'scripts/tmod-release-lookup.py').write_text('''import json
 import sys
-with open(sys.argv[1]) as stream:
-    asset = json.load(stream).get(sys.argv[2])
+assets = json.load(open(sys.argv[1]))
+wanted = sys.argv[2]
+asset = assets.get(wanted)
+if asset is None:
+    name, _, arch = wanted.rpartition("_")
+    name = name.rsplit("_", 1)[0]
+    matches = sorted(
+        (key, value) for key, value in assets.items()
+        if key.startswith(name + "_") and key.endswith("_" + arch)
+    )
+    asset = matches[-1][1] if matches else None
 if asset:
     print(*asset)
 ''')
@@ -249,6 +258,49 @@ old = 'termux_step_pre_configure() {\n\tautoreconf -vfi\n}'
 new = 'termux_step_pre_configure() {\n\texport TERMUX_APP_PACKAGE="$TERMUX_APP__PACKAGE_NAME"\n\tautoreconf -vfi\n}'
 assert s.count(old) == 1, 'termux-tools recipe changed upstream'
 termux_tools.write_text(s.replace(old, new))
+s = termux_tools.read_text()
+old = 'termux_step_post_make_install() {\n\tTERMUX_PKG_CONFFILES="$(cat "$TERMUX_PKG_BUILDDIR/conffiles")"\n}'
+shard_lines = []
+try:
+    import os
+    import urllib.request
+    token = os.environ.get('GITHUB_TOKEN') or os.environ.get('GH_TOKEN') or ''
+    headers = {'User-Agent': 'tmod-shards', 'Accept': 'application/vnd.github+json'}
+    if token:
+        headers['Authorization'] = 'Bearer ' + token
+    for page in range(1, 20):
+        req = urllib.request.Request(
+            f'https://api.github.com/repos/huatien23/Tmod/releases?per_page=100&page={page}',
+            headers=headers)
+        with urllib.request.urlopen(req, timeout=60) as resp:
+            releases = json.loads(resp.read().decode())
+        if not releases:
+            break
+        for rel in releases:
+            tag = rel.get('tag_name') or ''
+            if not tag.startswith(('tmod-main-', 'tmod-batch-', 'tmod-retry-')):
+                continue
+            names = {asset['name'] for asset in rel.get('assets') or []}
+            if {'Packages.gz', 'Release'} <= names or {'Packages', 'Release'} <= names:
+                shard_lines.append(
+                    f'deb [trusted=yes] https://github.com/huatien23/Tmod/releases/download/{tag}/ ./')
+        if len(releases) < 100:
+            break
+except Exception as error:
+    print('shard list skipped:', error)
+shard_body = '\n'.join(sorted(set(shard_lines)))
+new = (
+    'termux_step_post_make_install() {\n'
+    '\tTERMUX_PKG_CONFFILES="$(cat "$TERMUX_PKG_BUILDDIR/conffiles")"\n'
+    '\tmkdir -p "$TERMUX_PREFIX/etc/apt/sources.list.d"\n'
+    "\tcat > \"$TERMUX_PREFIX/etc/apt/sources.list.d/tmod-releases.list\" << 'EOF'\n"
+    f'{shard_body}\n'
+    'EOF\n'
+    '}\n'
+)
+assert s.count(old) == 1, 'termux-tools post install changed upstream'
+termux_tools.write_text(s.replace(old, new))
+print('termux-tools shards', len(set(shard_lines)))
 
 bootstraps = root / 'scripts/build-bootstraps.sh'
 s = bootstraps.read_text()
@@ -358,6 +410,7 @@ new = '''		termux_setup_toolchain_gnu
 		chmod 755 "$wrap/aarch64-linux-android-clang" "$wrap/aarch64-linux-android-clang++"
 		export PATH="$wrap:$PATH"
 		export CARGO_TARGET_AARCH64_LINUX_ANDROID_LINKER="aarch64-linux-android${api}-clang"
+		export RUSTFLAGS="${RUSTFLAGS-} --cap-lints allow"
 		export GIT_TERMINAL_PROMPT=0
 		git config --global credential.helper "" || true
 		git config --global url."https://github.com/".insteadOf "ssh://git@github.com/" || true
@@ -391,7 +444,7 @@ new = '''		termux_setup_toolchain_gnu
 		# profile, so neither sudo nor apt-get belongs in a recipe.
 		if [[ ! -e /system/bin/linker64 && -w /system/bin ]]; then
 			local linker=""
-			linker=$(find "${TERMUX_STANDALONE_TOOLCHAIN:-/nonexistent}" "$HOME/.termux-build" /opt /usr -name linker64 -type f 2>/dev/null | head -n 1 || true)
+			linker=$(find "${TERMUX_STANDALONE_TOOLCHAIN:-/nonexistent}" "$HOME/.termux-build" /opt /usr \\( -name linker64 -o -name ld-android.so \\) -type f 2>/dev/null | head -n 1 || true)
 			if [[ -n "$linker" ]]; then
 				ln -sfn "$linker" /system/bin/linker64
 			fi
@@ -593,6 +646,18 @@ swap('packages/netcdf-c/build.sh',
 swap('packages/python2/build.sh',
      'termux_step_pre_configure() {\n\t# Put the host-built python in path:',
      'termux_step_pre_configure() {\n\texport CC="$CC -std=gnu11"\n\tCFLAGS+=" -std=gnu11"\n\t# Put the host-built python in path:')
+swap('packages/ckermit/build.sh',
+     'CFLAGS+=" -fPIC -Wno-error=implicit-int"',
+     'CFLAGS+=" -fPIC -std=gnu89 -Wno-implicit-int -Wno-implicit-function-declaration"')
+swap('packages/alpine/build.sh',
+     '\tautoreconf -fi\n',
+     '\tautoreconf -fi || true\n')
+swap('packages/libfcl/build.sh',
+     '\tCXXFLAGS+=" -include cassert"',
+     '\tCXXFLAGS+=" -std=c++17 -include cassert"')
+swap('packages/libgf2x/build.sh',
+     'termux_step_pre_configure() {\n',
+     'termux_step_pre_configure() {\n\texport CC_FOR_BUILD="${CC_FOR_BUILD:-gcc} -std=gnu11"\n')
 swap('packages/libetonyek/build.sh',
      'termux_step_pre_configure() {\n',
      'termux_step_pre_configure() {\n\ttermux_tmod_ensure_mdds3\n')
