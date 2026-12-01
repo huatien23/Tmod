@@ -21,6 +21,7 @@ ldc
 libgf2x
 libgmime
 libntl
+liborcus
 libtatsu
 lilypond
 lrzsz
@@ -38,6 +39,7 @@ onnxruntime
 openfoam
 opensc
 pandoc
+pass
 postgis
 proton-drive-cli
 pypy
