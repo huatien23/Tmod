@@ -6,6 +6,8 @@ awscli
 biome2
 cabal-install
 chicken
+ckermit
+codex
 darcs
 deno
 fish
