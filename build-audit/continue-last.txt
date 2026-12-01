@@ -21,7 +21,6 @@ ldc
 libgf2x
 libgmime
 libntl
-liborcus
 libtatsu
 lilypond
 lrzsz
@@ -39,7 +38,6 @@ onnxruntime
 openfoam
 opensc
 pandoc
-pass
 postgis
 proton-drive-cli
 pypy
@@ -54,7 +52,6 @@ subtitleripper
 tcc
 termplay
 termux-gui-bash
-tomcat
 vcsh
 xmppc
 zssh
