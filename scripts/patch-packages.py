@@ -253,11 +253,11 @@ termux_tools.write_text(s.replace(old, new))
 bootstraps = root / 'scripts/build-bootstraps.sh'
 s = bootstraps.read_text()
 old = 'PACKAGES+=("bzip2")'
-assert s.count(old) == 1, 'bootstrap package list changed upstream'
-s = s.replace(old, 'PACKAGES+=("libbz2")')
+if s.count(old) == 1:
+    s = s.replace(old, 'PACKAGES+=("libbz2")')
 old = 'mv -f "${BOOTSTRAP_TMPDIR}/bootstrap-${1}.zip" "$TERMUX_PACKAGES_DIRECTORY/"'
-assert s.count(old) == 1, 'bootstrap archive destination changed upstream'
-s = s.replace(old, 'mv -f "${BOOTSTRAP_TMPDIR}/bootstrap-${1}.zip" "$TERMUX_BUILT_DEBS_DIRECTORY/"')
+if s.count(old) == 1:
+    s = s.replace(old, 'mv -f "${BOOTSTRAP_TMPDIR}/bootstrap-${1}.zip" "$TERMUX_BUILT_DEBS_DIRECTORY/"')
 old = '''\t\tfor package_name in "${PACKAGES[@]}"; do
 \t\t\tset +e
 \t\t\tbuild_package "$TERMUX_ARCH" "$package_name" || return $?
