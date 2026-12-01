@@ -26,9 +26,11 @@ elif len(sys.argv) > 2 and sys.argv[1] == '--file':
 else:
     recipes = sorted(available)
 # GitHub Actions limits a matrix to 256 combinations.  The current Termux
-# tree contains more than two thousand recipes, so group ten recipes per job.
+# tree contains more than two thousand recipes, so group two recipes per job.
 # The package workflow already loops over every name in each matrix entry and
 # records failures separately for the continuation workflow.
-recipes_per_job = 10
+# Keep each job short enough that one heavy recipe cannot time out the rest.
+# This stays below GitHub's 256-combination matrix limit for the full tree.
+recipes_per_job = 2
 print(json.dumps([' '.join(recipes[i:i + recipes_per_job])
                   for i in range(0, len(recipes), recipes_per_job)]))
