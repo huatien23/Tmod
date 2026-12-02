@@ -153,7 +153,7 @@ def repo_missing_count():
                     continue
                 try:
                     raw = download_redirect(asset['browser_download_url'])
-                except (urllib.error.HTTPError, urllib.error.URLError, RuntimeError):
+                except (urllib.error.HTTPError, urllib.error.URLError, RuntimeError, TimeoutError, OSError):
                     continue
                 if asset['name'].endswith('.gz'):
                     have |= package_names(raw)
