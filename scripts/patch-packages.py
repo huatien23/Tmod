@@ -447,7 +447,12 @@ new = '''		termux_setup_toolchain_gnu
 			# Toolchain launchers are often symlinks inside the builder image.
 			# Include them; restricting this search to regular files leaves
 			# Android binaries unable to resolve /system/bin/linker64.
-			linker=$(find "${TERMUX_STANDALONE_TOOLCHAIN:-/nonexistent}" "$HOME/.termux-build" /opt /usr \\( -name linker64 -o -name ld-android.so \\) 2>/dev/null | head -n 1 || true)
+			for candidate in \
+				"${TERMUX_PREFIX:-}/lib/ld-android.so" \
+				"${TERMUX_PREFIX:-}/lib/ld-linux-aarch64.so.1"; do
+				if [[ -e "$candidate" ]]; then linker="$candidate"; break; fi
+			done
+			[[ -n "$linker" ]] || linker=$(find "${TERMUX_STANDALONE_TOOLCHAIN:-/nonexistent}" "$HOME/.termux-build" /opt /usr \\( -name linker64 -o -name ld-android.so \\) 2>/dev/null | head -n 1 || true)
 			if [[ -n "$linker" ]]; then
 				ln -sfn "$linker" /system/bin/linker64
 			fi
