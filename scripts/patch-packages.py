@@ -444,7 +444,10 @@ new = '''		termux_setup_toolchain_gnu
 		# profile, so neither sudo nor apt-get belongs in a recipe.
 		if [[ ! -e /system/bin/linker64 && -w /system/bin ]]; then
 			local linker=""
-			linker=$(find "${TERMUX_STANDALONE_TOOLCHAIN:-/nonexistent}" "$HOME/.termux-build" /opt /usr \\( -name linker64 -o -name ld-android.so \\) -type f 2>/dev/null | head -n 1 || true)
+			# Toolchain launchers are often symlinks inside the builder image.
+			# Include them; restricting this search to regular files leaves
+			# Android binaries unable to resolve /system/bin/linker64.
+			linker=$(find "${TERMUX_STANDALONE_TOOLCHAIN:-/nonexistent}" "$HOME/.termux-build" /opt /usr \\( -name linker64 -o -name ld-android.so \\) 2>/dev/null | head -n 1 || true)
 			if [[ -n "$linker" ]]; then
 				ln -sfn "$linker" /system/bin/linker64
 			fi
