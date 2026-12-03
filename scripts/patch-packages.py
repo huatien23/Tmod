@@ -442,6 +442,9 @@ new = '''		termux_setup_toolchain_gnu
 		# src/system/audit.rs while restoring the saved uid. apt inside
 		# the same container cannot setgroups under the builder seccomp
 		# profile, so neither sudo nor apt-get belongs in a recipe.
+		# Each Docker invocation gets a fresh /system tree. Create it here,
+		# inside the same container that executes target binaries.
+		mkdir -p /system/bin 2>/dev/null || true
 		if [[ ! -e /system/bin/linker64 && -w /system/bin ]]; then
 			local linker=""
 			# Toolchain launchers are often symlinks inside the builder image.
