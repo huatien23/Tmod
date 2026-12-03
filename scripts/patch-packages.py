@@ -388,6 +388,11 @@ old = '''		termux_setup_toolchain_gnu
 new = '''		termux_setup_toolchain_gnu
 	fi
 	if [[ "${TERMUX_ON_DEVICE_BUILD}" != "true" ]]; then
+		# Root execution changes HOME to /root; preserve builder toolchains.
+		if [[ "$(id -u)" == 0 && -d /home/builder/lib ]]; then
+			mkdir -p /root
+			ln -sfn /home/builder/lib /root/lib
+		fi
 		export CC_FOR_BUILD="${CC_FOR_BUILD:-gcc}"
 		export CXX_FOR_BUILD="${CXX_FOR_BUILD:-g++}"
 		case " ${CFLAGS-} " in
