@@ -87,7 +87,7 @@ jobs:
           for recipe in $PACKAGE_RECIPES; do
             # The Android linker path is created inside the builder container;
             # run as root so /system/bin/linker64 can be installed there.
-            if ! TERMUX_DOCKER_EXEC_EXTRA_ARGS="--user 0" ./scripts/run-docker.sh ./build-package.sh -I --reuse-built-packages -a aarch64 "$recipe"; then
+            if ! HOME=/home/builder TERMUX_DOCKER_EXEC_EXTRA_ARGS="--user 0" ./scripts/run-docker.sh ./build-package.sh -I --reuse-built-packages -a aarch64 "$recipe"; then
               echo "Failed recipe: $recipe"
               printf '%s\n' "$recipe" >> "$RUNNER_TEMP/failed-recipes.txt"
               failures=$((failures + 1))
