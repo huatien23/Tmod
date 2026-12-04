@@ -1,9 +1,1 @@
-awscli
-cabal-install
-chicken
-deno
-pandoc
-pypy
-pypy3
-sbcl
 xmppc
