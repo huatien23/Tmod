@@ -206,6 +206,16 @@ for version, filename in (
     s = s.replace(old, new)
 docbook.write_text(s)
 
+# Codeberg occasionally returns gateway timeouts for the archive endpoint.
+# The download query selects its static attachment handler, which is more
+# reliable on GitHub-hosted runners while preserving the same tarball bytes.
+xmppc = root / 'packages/xmppc/build.sh'
+if xmppc.is_file():
+    s = xmppc.read_text()
+    s = s.replace('https://codeberg.org/Anoxinon_e.V./xmppc/archive/${TERMUX_PKG_VERSION}.tar.gz',
+                  'https://codeberg.org/Anoxinon_e.V./xmppc/archive/${TERMUX_PKG_VERSION}.tar.gz?download=1')
+    xmppc.write_text(s)
+
 # The synthesized libtool archives are needed while compiling dependants, but
 # cmus can accidentally copy one from the shared prefix into its own package.
 # Remove only stray archives from cmus' staging tree before package validation.
