@@ -155,7 +155,6 @@ radarr
 renameutils
 robotfindskitten
 rsgain
-rubberband
 sbcl
 scala
 seafile-client
