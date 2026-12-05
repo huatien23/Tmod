@@ -212,8 +212,9 @@ docbook.write_text(s)
 xmppc = root / 'packages/xmppc/build.sh'
 if xmppc.is_file():
     s = xmppc.read_text()
-    s = s.replace('https://codeberg.org/Anoxinon_e.V./xmppc/archive/${TERMUX_PKG_VERSION}.tar.gz',
-                  'https://codeberg.org/Anoxinon_e.V./xmppc/archive/${TERMUX_PKG_VERSION}.tar.gz?download=1')
+    s = s.replace('TERMUX_PKG_SRCURL=https://codeberg.org/Anoxinon_e.V./xmppc/archive/${TERMUX_PKG_VERSION}.tar.gz',
+                  'TERMUX_PKG_SRCURL=https://codeberg.org/Anoxinon_e.V./xmppc.git\nTERMUX_PKG_GIT_BRANCH=main')
+    s = s.replace('TERMUX_PKG_SHA256=05259ec5cba25f693edfe01389a3405835404539c7817fb208c201e29480e6b7\n', '')
     xmppc.write_text(s)
 
 # The synthesized libtool archives are needed while compiling dependants, but
