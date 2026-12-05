@@ -1,11 +1,13 @@
-alsa-plugins
-ant
+alass
+alpine
 apksigner
 apktool
+arpack-ng
+arturo
 asciinema
 aubio
-awscli
-bdsup2sub
+biome2
+cabal-install
 cargo-c
 cava
 cccc
@@ -20,6 +22,8 @@ codecrypt
 codex
 codon
 d8
+darcs
+dcmtk
 deno
 dex2jar
 diff-so-fancy
@@ -46,8 +50,8 @@ gradle
 groovy
 gst-libav
 gst-plugins-bad
-gst-plugins-good
-gst-python
+hledger
+hledger-ui
 hunspell-fr
 hunspell-hu
 hyperfine
@@ -66,8 +70,6 @@ libao
 libbcprov-java
 libbs2b
 libceres-solver
-libchromaprint
-libcommons-lang3-java
 libetonyek
 libfcl
 libforestdb
@@ -91,8 +93,6 @@ libv4l
 libvxl
 libxcursor
 libxrandr
-lilv
-lilypond
 llama-cpp
 lrzsz
 lwjgl2
@@ -155,6 +155,7 @@ radarr
 renameutils
 robotfindskitten
 rsgain
+rubberband
 sbcl
 scala
 seafile-client
