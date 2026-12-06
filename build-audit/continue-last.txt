@@ -78,6 +78,8 @@ libgfshare
 libgmime
 libixion
 liblo
+libmp3lame
+libntl
 liborcus
 libsearpc
 libsndfile
@@ -88,6 +90,8 @@ libtwolame
 libv4l
 libvxl
 libxcursor
+libxrandr
+lilv
 lilypond
 llama-cpp
 lrzsz
