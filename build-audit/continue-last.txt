@@ -80,8 +80,6 @@ libixion
 liblo
 libmp3lame
 libntl
-libodfgen
-libopenmpt
 liborcus
 libsearpc
 libsndfile
