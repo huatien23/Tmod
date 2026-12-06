@@ -206,6 +206,15 @@ for version, filename in (
     s = s.replace(old, new)
 docbook.write_text(s)
 
+# libcurl.pc declares libzstd, but libtatsu's runtime dependencies do not
+# install zstd into the isolated build prefix before configure runs.
+libtatsu = root / 'packages/libtatsu/build.sh'
+if libtatsu.is_file():
+    s = libtatsu.read_text()
+    marker = 'TERMUX_PKG_DEPENDS="libcurl (>= 7.0), libplist"'
+    if s.count(marker) == 1:
+        libtatsu.write_text(s.replace(marker, marker + '\nTERMUX_PKG_BUILD_DEPENDS="zstd"'))
+
 # Codeberg occasionally returns gateway timeouts for the archive endpoint.
 # The download query selects its static attachment handler, which is more
 # reliable on GitHub-hosted runners while preserving the same tarball bytes.
