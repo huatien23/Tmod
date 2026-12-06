@@ -191,18 +191,7 @@ def main():
         return
     previous = set(STATE.read_text().split()) if STATE.is_file() else set()
     if previous == set(failed):
-        # The failed list can be stable while other missing recipes have
-        # never been scheduled. Re-enumerate the whole missing set before
-        # giving up; this prevents one bad recipe from blocking all others.
-        print('same failures as the last round, dispatching the full missing set')
-        status, body = request(
-            f'{API}/repos/{REPO}/actions/workflows/tmod-full-packages.yml/dispatches',
-            'POST',
-            {'ref': 'main', 'inputs': {'selection': 'missing'}},
-        )
-        print('dispatch missing', status, body[:120])
-        if status != 204:
-            raise SystemExit(f'missing dispatch returned {status}')
+        print('same failures as the last round; waiting for recipe fixes')
         return
     remote = 'https://x-access-token:${CONTINUE_TOKEN}@github.com/huatien23/Tmod.git'
     if os.system(f'git fetch "{remote}" main && git checkout -B main FETCH_HEAD') != 0:

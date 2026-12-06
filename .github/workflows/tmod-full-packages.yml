@@ -73,8 +73,8 @@ jobs:
       - name: Make system bin writable for the Android linker
         run: |
           cd "$RUNNER_TEMP/termux-packages"
-          TERMUX_DOCKER_EXEC_EXTRA_ARGS="--user 0" ./scripts/run-docker.sh \
-            bash -lc 'if [ ! -d /system ]; then rm -f /system; fi; mkdir -p /system/bin; chmod 1777 /system/bin; ls -ld /system /system/bin' || true
+          TERMUX_DOCKER_RUN_EXTRA_ARGS="--privileged" TERMUX_DOCKER_EXEC_EXTRA_ARGS="--user 0" ./scripts/run-docker.sh \
+            bash -lc 'if [ ! -d /system ]; then rm -f /system; fi; mkdir -p /system/bin; chmod 1777 /system/bin; ls -ld /system /system/bin'
       - name: Build recipes
         shell: bash
         env:
@@ -94,6 +94,7 @@ jobs:
             fi
           done
           echo "Batch finished with $failures failed recipes"
+          if (( failures > 0 )); then exit 1; fi
       - name: Upload failed recipe names
         if: always()
         uses: actions/upload-artifact@v4
