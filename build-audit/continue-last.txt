@@ -8,6 +8,8 @@ arpack-ng
 arturo
 asciinema
 aubio
+awscli
+bdsup2sub
 biome2
 cabal-install
 cargo-c
@@ -22,8 +24,6 @@ cmus
 cmusfm
 codecrypt
 codex
-codon
-d8
 darcs
 dcmtk
 deno
@@ -40,10 +40,10 @@ fluidsynth
 fortune
 frotz
 gcal
+gdal
+gegl
 gforth
 git-annex
-git-cliff
-gobang
 gomp
 gpac
 gradle
@@ -52,8 +52,10 @@ gst-libav
 gst-plugins-bad
 gst-plugins-good
 gst-python
-hunspell-fr
-hunspell-hu
+hledger
+hledger-ui
+hyperfine
+icoutils
 inxi
 jack-example-tools
 jadx
@@ -62,6 +64,8 @@ jftui
 jna
 jython
 kotlin
+ladspa-sdk
+ldc
 libao
 libbcprov-java
 libbs2b
@@ -70,8 +74,6 @@ libchromaprint
 libcommons-lang3-java
 libetonyek
 libfcl
-libforestdb
-libgf2x
 libgfshare
 libgmime
 libixion
@@ -111,8 +113,6 @@ mpd
 mpdscribble
 mplayer
 mpv
-mu
-muchsync
 navidrome
 ncpamixer
 ncspot
@@ -155,6 +155,7 @@ radarr
 renameutils
 robotfindskitten
 rsgain
+rubberband
 sbcl
 scala
 seafile-client
