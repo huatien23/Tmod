@@ -96,3 +96,17 @@ lzop
 manim
 mapserver
 maven
+mdbook-cat-prep
+megacmd
+mesa
+minidlna
+minimodem
+monetdb
+mp3gain
+mpd
+openxr
+pandoc
+pass
+pcaudiolib
+pdftk
+pianobar
