@@ -738,7 +738,7 @@ swap('packages/libfcl/build.sh',
      '\tCXXFLAGS+=" -std=c++17 -include cassert"')
 swap('packages/libgf2x/build.sh',
      'termux_step_pre_configure() {\n',
-     'termux_step_pre_configure() {\n\texport CC_FOR_BUILD="${CC_FOR_BUILD:-gcc} -std=gnu11"\n')
+     'termux_step_pre_configure() {\n\texport CC_FOR_BUILD="gcc"\n')
 swap('packages/libetonyek/build.sh',
      'termux_step_pre_configure() {\n',
      'termux_step_pre_configure() {\n\ttermux_tmod_ensure_mdds3\n')
