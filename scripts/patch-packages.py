@@ -226,6 +226,17 @@ if arturo.is_file():
 }\n'''
         arturo.write_text(s)
 
+# Recent hyperfine builds no longer emit completion files into Cargo's
+# build-script output directory. Keep the installed binary and manpage.
+hyperfine = root / 'packages/hyperfine/build.sh'
+if hyperfine.is_file():
+    s = hyperfine.read_text()
+    start = s.find('\t# Shell completions.\n')
+    if start >= 0:
+        end = s.find('\n}', start)
+        if end >= 0:
+            hyperfine.write_text(s[:start] + s[end:])
+
 # libcurl.pc declares libzstd, but libtatsu's runtime dependencies do not
 # install zstd into the isolated build prefix before configure runs.
 libtatsu = root / 'packages/libtatsu/build.sh'
