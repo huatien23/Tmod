@@ -206,6 +206,15 @@ for version, filename in (
     s = s.replace(old, new)
 docbook.write_text(s)
 
+# The biome CLI link is killed by the hosted runner's memory limit.
+# Build one Rust unit at a time and disable whole-program LTO.
+biome = root / 'packages/biome2/build.sh'
+if biome.is_file():
+    s = biome.read_text()
+    s = s.replace('BIOME_VERSION="$TERMUX_PKG_VERSION" cargo build --package biome_cli --jobs "$TERMUX_PKG_MAKE_PROCESSES" --target "$CARGO_TARGET_NAME" --release',
+                  'CARGO_PROFILE_RELEASE_LTO=false BIOME_VERSION="$TERMUX_PKG_VERSION" cargo build --package biome_cli --jobs 1 --target "$CARGO_TARGET_NAME" --release')
+    biome.write_text(s)
+
 # libcurl.pc declares libzstd, but libtatsu's runtime dependencies do not
 # install zstd into the isolated build prefix before configure runs.
 libtatsu = root / 'packages/libtatsu/build.sh'
