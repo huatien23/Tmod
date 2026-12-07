@@ -707,7 +707,7 @@ swap('packages/libgmime/build.sh',
      '\tPATH="/usr/bin:$PATH" NOCONFIGURE=1 ./autogen.sh')
 swap('packages/netcdf-c/build.sh',
      'termux_step_pre_configure() {\n\tLDFLAGS+=" -landroid-execinfo"\n}',
-     'termux_step_pre_configure() {\n\tLDFLAGS+=" -landroid-execinfo"\n\tCFLAGS+=" -std=gnu17"\n}\n'
+     'termux_step_pre_configure() {\n\tLDFLAGS+=" -landroid-execinfo"\n\tCFLAGS+=" -std=gnu17 -include pthread.h"\n}\n'
      'termux_step_post_configure() {\n'
      '\tfind . -name Makefile -exec sed -i \'s/-std=gnu2[3-9]/-std=gnu17/g; s/-std=c2[3-9]/-std=gnu17/g\' {} +\n}')
 swap('packages/python2/build.sh',
