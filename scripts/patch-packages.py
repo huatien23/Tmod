@@ -216,6 +216,8 @@ if proot_setup.is_file():
         loader = '''\tif [[ "$TERMUX_ARCH" == "aarch64" ]]; then
 \t\tmkdir -p /system/bin
 \t\tln -sfn "$TERMUX_PREFIX/opt/aosp/bin/linker64" /system/bin/linker64
+\t\tln -sfn "$TERMUX_PREFIX/opt/aosp/lib64" /system/lib64
+\t\tln -sfn "$TERMUX_PREFIX/opt/aosp/lib" /system/lib
 \tfi
 '''
         proot_setup.write_text(s.replace(marker, loader + marker, 1))
