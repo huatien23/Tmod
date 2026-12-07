@@ -103,11 +103,15 @@ jobs:
           path: ${{ runner.temp }}/failed-recipes.txt
           if-no-files-found: ignore
       - name: Publish completed packages
+        if: always()
         env:
           GITHUB_TOKEN: ${{ github.token }}
           TMOD_RELEASE_PREFIX: tmod-retry-${{ github.run_id }}-${{ strategy.job-index }}
           TMOD_BASELINE_FILE: ${{ runner.temp }}/tmod-baseline.txt
-        run: python3 scripts/publish-package-batch.py "$RUNNER_TEMP/termux-packages/output"
+        run: |
+          if test -d "$RUNNER_TEMP/termux-packages/output"; then
+            python3 scripts/publish-package-batch.py "$RUNNER_TEMP/termux-packages/output"
+          fi
       - uses: actions/cache/save@v4
         if: always()
         with:
