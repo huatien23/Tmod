@@ -215,6 +215,17 @@ if biome.is_file():
                   'CARGO_PROFILE_RELEASE_LTO=false BIOME_VERSION="$TERMUX_PKG_VERSION" cargo build --package biome_cli --jobs 1 --target "$CARGO_TARGET_NAME" --release')
     biome.write_text(s)
 
+# Arturo 0.10's Nim stub refers to GC_Strategy, removed in current Nim.
+# That function is unused in this source tree, so remove its stub.
+arturo = root / 'packages/arturo/build.sh'
+if arturo.is_file():
+    s = arturo.read_text()
+    if 'termux_step_post_get_source()' not in s:
+        s += '''\ntermux_step_post_get_source() {
+    sed -i '/^proc GC_setStrategy(strategy: GC_Strategy) = discard$/d' src/extras/mimalloc.nim
+}\n'''
+        arturo.write_text(s)
+
 # libcurl.pc declares libzstd, but libtatsu's runtime dependencies do not
 # install zstd into the isolated build prefix before configure runs.
 libtatsu = root / 'packages/libtatsu/build.sh'
