@@ -206,6 +206,20 @@ for version, filename in (
     s = s.replace(old, new)
 docbook.write_text(s)
 
+# aosp-libs installs the real Android loader under opt/aosp/bin.
+# QEMU expects that loader at /system/bin/linker64 when proot starts.
+proot_setup = root / 'scripts/build/setup/termux_setup_proot.sh'
+if proot_setup.is_file():
+    s = proot_setup.read_text()
+    marker = '\tmkdir -p "$TERMUX_PROOT_BIN"\n'
+    if s.count(marker) == 1:
+        loader = '''\tif [[ "$TERMUX_ARCH" == "aarch64" ]]; then
+\t\tmkdir -p /system/bin
+\t\tln -sfn "$TERMUX_PREFIX/opt/aosp/bin/linker64" /system/bin/linker64
+\tfi
+'''
+        proot_setup.write_text(s.replace(marker, loader + marker, 1))
+
 # The biome CLI link is killed by the hosted runner's memory limit.
 # Build one Rust unit at a time and disable whole-program LTO.
 biome = root / 'packages/biome2/build.sh'
