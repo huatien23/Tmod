@@ -481,8 +481,8 @@ new = '''		termux_setup_toolchain_gnu
 		local api="${TERMUX_PKG_API_LEVEL:-24}"
 		local wrap="$HOME/.tmod-cc-wrappers"
 		mkdir -p "$wrap"
-		printf '#!/bin/bash\nexec aarch64-linux-android%s-clang "$@"\n' "$api" > "$wrap/aarch64-linux-android-clang"
-		printf '#!/bin/bash\nexec aarch64-linux-android%s-clang++ "$@"\n' "$api" > "$wrap/aarch64-linux-android-clang++"
+		printf '#!/bin/bash\nexec aarch64-linux-android%s-clang "$@" --target=aarch64-linux-android%s\n' "$api" "$api" > "$wrap/aarch64-linux-android-clang"
+		printf '#!/bin/bash\nexec aarch64-linux-android%s-clang++ "$@" --target=aarch64-linux-android%s\n' "$api" "$api" > "$wrap/aarch64-linux-android-clang++"
 		chmod 755 "$wrap/aarch64-linux-android-clang" "$wrap/aarch64-linux-android-clang++"
 		export PATH="$wrap:$PATH"
 		export CARGO_TARGET_AARCH64_LINUX_ANDROID_LINKER="aarch64-linux-android${api}-clang"
@@ -563,7 +563,76 @@ swap('packages/libgfshare/build.sh',
      'https://deb.debian.org/debian/pool/main/libg/libgfshare/libgfshare_2.0.0.orig.tar.gz')
 swap('packages/lrzsz/build.sh',
      'https://github.com/UweOhse/lrzsz/archive/$_COMMIT.tar.gz',
-     'https://deb.debian.org/debian/pool/main/l/lrzsz/lrzsz_0.12.21rc.orig.tar.gz')
+     'https://github.com/UweOhse/lrzsz-2020-rework/archive/$_COMMIT.tar.gz')
+swap('packages/lrzsz/build.sh',
+     '56f79c3eb8f6b140693667802d516824c2e115a83d15e1b4d5adbe1deab7c2e0',
+     '4d873724968c418df77dc826eee3962a1c761e6b976bca5fa801e642085f059a')
+swap('packages/quilt/build.sh',
+     'https://savannah.nongnu.org/download/quilt/',
+     'https://distfiles.macports.org/quilt/')
+swap('packages/python2/build.sh',
+     '\t$TERMUX_PKG_SRCDIR/configure\n',
+     '\tCFLAGS="-std=gnu11" "$TERMUX_PKG_SRCDIR/configure"\n')
+swap('packages/ckermit/makefile.patch',
+     '+\t$(CC_FOR_BUILD) -c $<',
+     '+\t$(CC_FOR_BUILD) -std=gnu89 -c $<')
+swap('packages/cccc/build.sh',
+     'export CC="gcc -m',
+     'export CC="gcc -std=gnu89 -m')
+swap('packages/netpbm/build.sh',
+     'CC_FOR_BUILD = cc',
+     'CC_FOR_BUILD = cc -std=gnu17')
+swap('packages/stag/build.sh',
+     'termux_step_pre_configure() {',
+     'termux_step_pre_configure() {\n\tsed -i \'s/char unitprefixes\\[9\\]/char unitprefixes[]/\' "$TERMUX_PKG_SRCDIR/view.c"')
+swap('packages/fish/build.sh',
+     'termux_step_host_build() {',
+     'termux_step_post_get_source() {\n\tsed -i \'s/install(SCRIPT CODE/install(CODE/\' "$TERMUX_PKG_SRCDIR/cmake/Install.cmake"\n}\n\ntermux_step_host_build() {')
+swap('packages/arpack-ng/build.sh',
+     '\ttermux_setup_flang',
+     '\ttermux_setup_flang\n\tLDFLAGS+=" -Wl,--exclude-libs,libflang_rt.runtime.a"')
+# Android deprecates strtok. Keep the parser state local to this profile.
+(root / 'packages/opensc/profile-strtok.patch').write_text('''--- a/src/pkcs15init/pkcs15-lib.c
++++ b/src/pkcs15init/pkcs15-lib.c
+@@ -352,2 +352,3 @@
+-\t\t(void) strtok(profile->name, "+");
+-\t\twhile ((s = strtok(NULL, "+")) != NULL) {
++\t\tchar *saveptr;
++\t\t(void) strtok_r(profile->name, "+", &saveptr);
++\t\twhile ((s = strtok_r(NULL, "+", &saveptr)) != NULL) {
+''')
+swap('packages/git-cliff/build.sh',
+     '\t# override cc crate',
+     "\tsed -i 's/#!\\[deny(warnings)\\]/#![warn(warnings)]/' vendor/cc/src/lib.rs\n\n\t# override cc crate")
+swap('packages/proton-drive-cli/build.sh',
+     '\ttermux_setup_bun',
+     '\tTERMUX_BUN_VERSION=1.4.2 TERMUX_BUN_CHECKSUM=36368faef7527875d5ffa52e53cd48021741f2a83eb6208a8dd64068d422a913 termux_setup_bun')
+swap('scripts/build/setup/termux_setup_bun.sh',
+     'local TERMUX_BUN_SHA256="94559b3b528995a49452f9f2404cec74f2efd7d06e0a000a8cd214b02c3666eb"',
+     'local TERMUX_BUN_SHA256="${TERMUX_BUN_CHECKSUM:-94559b3b528995a49452f9f2404cec74f2efd7d06e0a000a8cd214b02c3666eb}"')
+swap('scripts/build/setup/termux_setup_ghc.sh',
+     '\t\t# Provide a common interface',
+     '\t\tlocal interpreter\n\t\tfor interpreter in "$TERMUX_GHC_RUNTIME_FOLDER"/lib/"$target"-ghc-"$TERMUX_GHC_VERSION"/bin/"$target"-ghc-iserv{,-dyn}; do\n\t\t\tpatchelf --add-rpath "$TERMUX_PREFIX/lib" "$interpreter"\n\t\tdone\n\n\t\t# Provide a common interface')
+for recipe in ('pypy', 'pypy3'):
+    swap(f'packages/{recipe}/build.sh',
+         '-b /proc -b /dev -b /sys',
+         '-b /proc -b /dev -b /sys -b $TERMUX_PREFIX/opt/aosp:/system')
+
+swap('packages/termux-gui-bash/build.sh',
+     'TERMUX_PKG_HAS_DEBUG=false',
+     """TERMUX_PKG_HAS_DEBUG=false
+
+termux_step_post_get_source() {
+    sed -i 's/set(CMAKE_C_FLAGS "-Os")/add_compile_options(-Os)/' CMakeLists.txt
+}""")
+swap('packages/vcsh/build.sh',
+     'TERMUX_PKG_BUILD_IN_SRC=true',
+     """TERMUX_PKG_BUILD_IN_SRC=true
+
+termux_step_pre_configure() {
+    # Use the configure script and makefile shipped in the release tarball.
+    touch aclocal.m4 configure Makefile.in
+}""")
 swap('packages/icoutils/build.sh',
      'https://savannah.nongnu.org/download/icoutils/icoutils-$TERMUX_PKG_VERSION.tar.bz2',
      'https://deb.debian.org/debian/pool/main/i/icoutils/icoutils_0.32.3.orig.tar.bz2')
