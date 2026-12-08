@@ -90,7 +90,7 @@ jobs:
             if ! TERMUX_DOCKER_RUN_EXTRA_ARGS="--privileged" TERMUX_DOCKER_EXEC_EXTRA_ARGS="--user 0" ./scripts/run-docker.sh bash -lc "mkdir -p /system/bin /root; ln -sfn /home/builder/lib /root/lib; exec ./build-package.sh -I --reuse-built-packages -a aarch64 '$recipe'"; then
               echo "Failed recipe: $recipe"
               TERMUX_DOCKER_EXEC_EXTRA_ARGS="--user 0" ./scripts/run-docker.sh bash -lc \
-                "find /root/.termux-build/'$recipe' -name config.log -type f -exec sh -c 'echo CONFIG_LOG:\$1; tail -n 90 \"\$1\"' _ {} \\;" || true
+                "find /root/.termux-build/'$recipe' -name config.log -type f -exec sh -c 'echo CONFIG_LOG:\$1; grep -n -C 8 -E \"CC_FOR_BUILD|build system compiler|conftest.*(error|failed)|fatal error\" \"\$1\" | tail -n 120' _ {} \\;" || true
               printf '%s\n' "$recipe" >> "$RUNNER_TEMP/failed-recipes.txt"
               failures=$((failures + 1))
             fi
