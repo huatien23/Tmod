@@ -635,6 +635,32 @@ termux_step_pre_configure() {
         ln -s "$stub" "$TERMUX_PREFIX/lib/libOpenSLES.so"
         touch "$TERMUX_PKG_TMPDIR/opensles-stub-created"
     fi""")
+# The arm64 runner already exposes the Android loader and app prefix in
+# Docker. Launch GHC's interpreter directly under QEMU so its protocol
+# pipes and exit status pass straight through to the host cross-compiler.
+swap('packages/git-annex/build.sh',
+     'termux_setup_ghc_iserv\n',
+     r"""termux_setup_ghc_iserv
+        local iserv="$(command -v termux-ghc-iserv)"
+        if [[ "$TERMUX_ARCH" == aarch64 ]]; then
+            local emulator="$TERMUX_COMMON_CACHEDIR/proot-bin-aarch64/qemu-aarch64"
+            local interpreter="$(ghc --print-libdir)/../bin/ghc-iserv"
+            [[ -x "$emulator" && -x "$interpreter" && -x /system/bin/linker64 ]] ||
+                termux_error_exit "Missing QEMU, Android loader or GHC interpreter"
+            iserv="$TERMUX_PKG_TMPDIR/git-annex-iserv"
+            cat > "$iserv" <<EOF
+#!/bin/bash
+exec "$emulator" -E "LD_LIBRARY_PATH=$TERMUX_PREFIX/lib" -E ANDROID_ROOT=/system -E ANDROID_DATA=/data "$interpreter" "\$@"
+EOF
+            chmod +x "$iserv"
+        fi
+""")
+swap('packages/git-annex/build.sh',
+     '-pgmi=$(command -v termux-ghc-iserv)',
+     '-pgmi=$iserv')
+swap('packages/git-annex/build.sh',
+     'packages: splitmix entropy basement cborg memory xml-conduit persistent-sqlite network-bsd',
+     'jobs: 1\n\t\tpackages: splitmix entropy basement cborg memory xml-conduit persistent-sqlite network-bsd')
 swap('packages/git-annex/build.sh', '-f+ParallelBuild', '-f-ParallelBuild')
 swap('packages/git-annex/build.sh', 'TERMUX_PKG_HOMEPAGE=', 'TERMUX_PKG_MAKE_PROCESSES=1\nTERMUX_PKG_HOMEPAGE=')
 for recipe in ('hledger', 'hledger-ui', 'git-cliff', 'gobang'):
