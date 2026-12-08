@@ -645,6 +645,10 @@ swap('packages/etsh/build.sh',
 swap('packages/alpine/build.sh',
      'TERMUX_PKG_BUILD_IN_SRC=true',
      'TERMUX_PKG_BUILD_IN_SRC=true\nTERMUX_PKG_MAKE_PROCESSES=1')
+# Bionic's qsort takes a comparator with const void * arguments.
+swap('packages/alpine/build.sh',
+     '--with-c-client-target=lnx',
+     '--with-c-client-target=lnx\nac_cv_func_qsort_argtype=void')
 swap('packages/gobang/build.sh',
      '\tcargo update\n',
      """
