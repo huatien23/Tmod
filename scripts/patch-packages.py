@@ -741,6 +741,11 @@ swap('packages/libfcl/build.sh',
 swap('packages/libgf2x/build.sh',
      'termux_step_pre_configure() {\n',
      'termux_step_pre_configure() {\n\texport CC_FOR_BUILD="clang -std=gnu89"\n')
+# NTL configure is a host shell wrapper around Perl. Keep the Android
+# emulator for generated target probes, but run build tools on the host.
+swap('packages/libntl/build.sh',
+     'termux_proot_run=(termux-proot-run env LD_PRELOAD= LD_LIBRARY_PATH=)',
+     'termux_proot_run=(termux-proot-run /usr/bin/env LD_PRELOAD= LD_LIBRARY_PATH= PATH="/usr/bin:/bin:$PATH")')
 swap('packages/libetonyek/build.sh',
      'termux_step_pre_configure() {\n',
      'termux_step_pre_configure() {\n\ttermux_tmod_ensure_mdds3\n')
