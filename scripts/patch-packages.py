@@ -635,7 +635,9 @@ termux_step_pre_configure() {
         ln -s "$stub" "$TERMUX_PREFIX/lib/libOpenSLES.so"
         touch "$TERMUX_PKG_TMPDIR/opensles-stub-created"
     fi""")
-for recipe in ('git-annex', 'hledger', 'hledger-ui', 'git-cliff', 'gobang'):
+swap('packages/git-annex/build.sh', '-f+ParallelBuild', '-f-ParallelBuild')
+swap('packages/git-annex/build.sh', 'TERMUX_PKG_HOMEPAGE=', 'TERMUX_PKG_MAKE_PROCESSES=1\nTERMUX_PKG_HOMEPAGE=')
+for recipe in ('hledger', 'hledger-ui', 'git-cliff', 'gobang'):
     swap(f'packages/{recipe}/build.sh',
          'TERMUX_PKG_HOMEPAGE=',
          'TERMUX_PKG_MAKE_PROCESSES=2\nexport CARGO_BUILD_JOBS=2\nTERMUX_PKG_HOMEPAGE=')
@@ -701,6 +703,7 @@ swap('packages/gobang/build.sh',
     termux_download https://static.crates.io/crates/sqlx-core/sqlx-core-0.5.13.crate \
         "$crate" e48c61941ccf5ddcada342cd59e3e5173b007c509e1e8e990dafc830294d9dc5
     tar xf "$crate"
+    sed -i '/fn wait(&self) {/,/^    }/s/let _ = self/let _guard = self/' sqlx-core-0.5.13/src/sqlite/statement/handle.rs
     local postgres=sqlx-core-0.5.13/src/postgres
     sed -i 's/recv_expect(MessageFormat::ParseComplete)/recv_expect::<()>(MessageFormat::ParseComplete)/' "$postgres/connection/executor.rs"
     sed -i 's/recv_expect(MessageFormat::ReadyForQuery)/recv_expect::<()>(MessageFormat::ReadyForQuery)/g; s/conn.stream.recv_expect(MessageFormat::CommandComplete)/conn.stream.recv_expect::<()>(MessageFormat::CommandComplete)/' "$postgres/copy.rs"
