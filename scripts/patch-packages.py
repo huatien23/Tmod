@@ -611,6 +611,34 @@ swap('packages/arpack-ng/build.sh',
 -\t\top = strtok(NULL, " ,");
 +\t\top = strtok_r(NULL, " ,", &saveptr);
 ''')
+# Keep OpenSC diagnostics while allowing deprecated libc calls in its CLI tools.
+swap('packages/opensc/build.sh',
+     'CFLAGS=-I$TERMUX_PREFIX/include/PCSC',
+     'CPPFLAGS=-I$TERMUX_PREFIX/include/PCSC')
+swap('packages/opensc/build.sh',
+     'termux_step_pre_configure() {',
+     'termux_step_pre_configure() {\n\tCFLAGS+=" -Wno-error=deprecated-declarations"')
+# PortAudio's link metadata refers to OpenSL ES under the app prefix.
+# Provide the NDK link stub during compilation and remove it before packaging.
+swap('packages/octave/build.sh',
+     'termux_step_pre_configure() {',
+     """termux_step_post_make_install() {
+    if [[ -f "$TERMUX_PKG_TMPDIR/opensles-stub-created" ]]; then
+        rm -f "$TERMUX_PREFIX/lib/libOpenSLES.so"
+    fi
+}
+
+termux_step_pre_configure() {
+    local stub="$TERMUX_STANDALONE_TOOLCHAIN/sysroot/usr/lib/$TERMUX_HOST_PLATFORM/$TERMUX_PKG_API_LEVEL/libOpenSLES.so"
+    if [[ ! -e "$TERMUX_PREFIX/lib/libOpenSLES.so" ]]; then
+        test -f "$stub" || termux_error_exit "Missing NDK stub $stub"
+        ln -s "$stub" "$TERMUX_PREFIX/lib/libOpenSLES.so"
+        touch "$TERMUX_PKG_TMPDIR/opensles-stub-created"
+    fi""")
+for recipe in ('git-annex', 'hledger', 'hledger-ui', 'git-cliff', 'gobang'):
+    swap(f'packages/{recipe}/build.sh',
+         'TERMUX_PKG_HOMEPAGE=',
+         'TERMUX_PKG_MAKE_PROCESSES=2\nexport CARGO_BUILD_JOBS=2\nTERMUX_PKG_HOMEPAGE=')
 swap('packages/octave/build.sh',
      'https://ftpmirror.gnu.org/octave/',
      'https://ftp.gnu.org/gnu/octave/')

@@ -33,6 +33,6 @@ else:
 # records failures separately for the continuation workflow.
 # Keep each job short enough that one heavy recipe cannot time out the rest.
 # This stays below GitHub's 256-combination matrix limit for the full tree.
-recipes_per_job = 2
+recipes_per_job = 1 if sys.argv[1:2] == ["--file"] and len(recipes) <= 8 else 2
 print(json.dumps([' '.join(recipes[i:i + recipes_per_job])
                   for i in range(0, len(recipes), recipes_per_job)]))
