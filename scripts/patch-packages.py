@@ -601,6 +601,22 @@ swap('packages/arpack-ng/build.sh',
 +\t\t(void) strtok_r(profile->name, "+", &saveptr);
 +\t\twhile ((s = strtok_r(NULL, "+", &saveptr)) != NULL) {
 ''')
+(root / 'packages/opensc/pin-slots-strtok.patch').write_text('''--- a/src/pkcs11/misc.c
++++ b/src/pkcs11/misc.c
+@@ -527 +527,2 @@
+-\top = strtok(tmp, " ,");
++\tchar *saveptr;
++\top = strtok_r(tmp, " ,", &saveptr);
+@@ -535 +536 @@
+-\t\top = strtok(NULL, " ,");
++\t\top = strtok_r(NULL, " ,", &saveptr);
+''')
+swap('packages/octave/build.sh',
+     'https://ftpmirror.gnu.org/octave/',
+     'https://ftp.gnu.org/gnu/octave/')
+swap('packages/fish/build.sh',
+     'TERMUX_PKG_HOSTBUILD=true',
+     'TERMUX_PKG_HOSTBUILD=true\nexport CARGO_NET_GIT_FETCH_WITH_CLI=true')
 swap('packages/git-cliff/build.sh',
      '\t# override cc crate',
      "\tsed -i 's/#!\\[deny(warnings)\\]/#![warn(warnings)]/' vendor/cc/src/lib.rs\n\n\t# override cc crate")
