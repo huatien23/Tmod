@@ -460,7 +460,7 @@ new = '''		termux_setup_toolchain_gnu
 			mkdir -p /root
 			ln -sfn /home/builder/lib /root/lib
 		fi
-		export CC_FOR_BUILD="${CC_FOR_BUILD:-clang}"
+		export CC_FOR_BUILD="${CC_FOR_BUILD:-clang -std=gnu89}"
 		export CXX_FOR_BUILD="${CXX_FOR_BUILD:-g++}"
 		case " ${CFLAGS-} " in
 			*" -Wno-error=deprecated-declarations "*) ;;
@@ -740,7 +740,7 @@ swap('packages/libfcl/build.sh',
      '\tCXXFLAGS+=" -std=c++17 -include cassert"')
 swap('packages/libgf2x/build.sh',
      'termux_step_pre_configure() {\n',
-     'termux_step_pre_configure() {\n\texport CC_FOR_BUILD="clang"\n')
+     'termux_step_pre_configure() {\n\texport CC_FOR_BUILD="clang -std=gnu89"\n')
 swap('packages/libetonyek/build.sh',
      'termux_step_pre_configure() {\n',
      'termux_step_pre_configure() {\n\ttermux_tmod_ensure_mdds3\n')
