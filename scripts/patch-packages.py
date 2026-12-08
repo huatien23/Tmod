@@ -633,6 +633,28 @@ termux_step_pre_configure() {
     # Use the configure script and makefile shipped in the release tarball.
     touch aclocal.m4 configure Makefile.in
 }""")
+swap('packages/etsh/build.sh',
+     'https://etsh.nl/src/etsh_${TERMUX_PKG_VERSION}/',
+     'https://ftp.netbsd.org/pub/pkgsrc/distfiles/')
+# c-client generates OS-specific symlinks before compiling their consumers.
+swap('packages/alpine/build.sh',
+     'TERMUX_PKG_BUILD_IN_SRC=true',
+     'TERMUX_PKG_BUILD_IN_SRC=true\nTERMUX_PKG_MAKE_PROCESSES=1')
+swap('packages/gobang/build.sh',
+     '\tcargo update\n',
+     """
+    # New Rust versions require an explicit type for discarded SQL responses.
+    local crate="$TERMUX_PKG_CACHEDIR/sqlx-core-0.5.13.crate"
+    termux_download https://static.crates.io/crates/sqlx-core/sqlx-core-0.5.13.crate \
+        "$crate" e48c61941ccf5ddcada342cd59e3e5173b007c509e1e8e990dafc830294d9dc5
+    tar xf "$crate"
+    local postgres=sqlx-core-0.5.13/src/postgres
+    sed -i 's/recv_expect(MessageFormat::ParseComplete)/recv_expect::<()>(MessageFormat::ParseComplete)/' "$postgres/connection/executor.rs"
+    sed -i 's/recv_expect(MessageFormat::ReadyForQuery)/recv_expect::<()>(MessageFormat::ReadyForQuery)/g; s/conn.stream.recv_expect(MessageFormat::CommandComplete)/conn.stream.recv_expect::<()>(MessageFormat::CommandComplete)/' "$postgres/copy.rs"
+    echo '[patch.crates-io]' >> Cargo.toml
+    echo 'sqlx-core = { path = "sqlx-core-0.5.13" }' >> Cargo.toml
+    cargo update
+""")
 swap('packages/icoutils/build.sh',
      'https://savannah.nongnu.org/download/icoutils/icoutils-$TERMUX_PKG_VERSION.tar.bz2',
      'https://deb.debian.org/debian/pool/main/i/icoutils/icoutils_0.32.3.orig.tar.bz2')
