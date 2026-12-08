@@ -70,10 +70,19 @@ jobs:
           restore-keys: tmod-debs-
       - name: Record restored packages
         run: find "$RUNNER_TEMP/termux-packages/output" -maxdepth 1 -name '*.deb' -printf '%f\n' > "$RUNNER_TEMP/tmod-baseline.txt" || true
+      - name: Reserve runner resources for git-annex
+        if: contains(format(' {0} ', matrix.packages), ' git-annex ')
+        run: |
+          # Cross compilation uses the NDK inside Docker, not the hosted Android SDK.
+          sudo rm -rf /usr/local/lib/android/sdk
+          limit_mb=$(awk '/^MemTotal:/ {print int($2 * 0.75 / 1024)}' /proc/meminfo)
+          echo "TMOD_CONTAINER_LIMITS=--memory=${limit_mb}m --cpu-shares=512" >> "$GITHUB_ENV"
+          free -h
+          df -h "$RUNNER_TEMP"
       - name: Make system bin writable for the Android linker
         run: |
           cd "$RUNNER_TEMP/termux-packages"
-          TERMUX_DOCKER_RUN_EXTRA_ARGS="--privileged" TERMUX_DOCKER_EXEC_EXTRA_ARGS="--user 0" ./scripts/run-docker.sh \
+          TERMUX_DOCKER_RUN_EXTRA_ARGS="--privileged ${TMOD_CONTAINER_LIMITS:-}" TERMUX_DOCKER_EXEC_EXTRA_ARGS="--user 0" ./scripts/run-docker.sh \
             bash -lc 'if [ ! -d /system ]; then rm -f /system; fi; mkdir -p /system/bin; chmod 1777 /system/bin; ls -ld /system /system/bin'
       - name: Build recipes
         shell: bash
@@ -82,12 +91,17 @@ jobs:
         run: |
           cd "$RUNNER_TEMP/termux-packages"
           if test -d output; then chmod -R a+rwX output; fi
+          if [[ -n "${TMOD_CONTAINER_LIMITS:-}" ]]; then
+            (while true; do free -h; df -h "$RUNNER_TEMP"; sleep 60; done) &
+            monitor_pid=$!
+            trap 'kill "$monitor_pid" 2>/dev/null || true' EXIT
+          fi
           failures=0
           : > "$RUNNER_TEMP/failed-recipes.txt"
           for recipe in $PACKAGE_RECIPES; do
             # The Android linker path is created inside the builder container;
             # run as root so /system/bin/linker64 can be installed there.
-            if ! TERMUX_DOCKER_RUN_EXTRA_ARGS="--privileged" TERMUX_DOCKER_EXEC_EXTRA_ARGS="--user 0" ./scripts/run-docker.sh bash -lc "mkdir -p /system/bin /root; ln -sfn /home/builder/lib /root/lib; exec ./build-package.sh -I --reuse-built-packages -a aarch64 '$recipe'"; then
+            if ! TERMUX_DOCKER_RUN_EXTRA_ARGS="--privileged ${TMOD_CONTAINER_LIMITS:-}" TERMUX_DOCKER_EXEC_EXTRA_ARGS="--user 0" ./scripts/run-docker.sh bash -lc "mkdir -p /system/bin /root; ln -sfn /home/builder/lib /root/lib; exec ./build-package.sh -I --reuse-built-packages -a aarch64 '$recipe'"; then
               echo "Failed recipe: $recipe"
               TERMUX_DOCKER_EXEC_EXTRA_ARGS="--user 0" ./scripts/run-docker.sh bash -lc \
                 "find /root/.termux-build/'$recipe' -name config.log -type f -exec sh -c 'echo CONFIG_LOG:\$1; grep -n -C 8 -E \"CC_FOR_BUILD|build system compiler|conftest.*(error|failed)|fatal error\" \"\$1\" | tail -n 120' _ {} \\;" || true
