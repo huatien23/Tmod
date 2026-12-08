@@ -632,6 +632,11 @@ swap('packages/vcsh/build.sh',
 termux_step_pre_configure() {
     # Use the configure script and makefile shipped in the release tarball.
     touch aclocal.m4 configure Makefile.in
+}
+
+termux_step_post_configure() {
+    # configure rewrites aminclude.am. The release already contains its rules.
+    touch "$TERMUX_PKG_SRCDIR/Makefile.in" "$TERMUX_PKG_BUILDDIR/Makefile"
 }""")
 swap('packages/etsh/build.sh',
      'https://etsh.nl/src/etsh_${TERMUX_PKG_VERSION}/',
