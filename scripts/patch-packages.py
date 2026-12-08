@@ -263,13 +263,12 @@ if libtatsu.is_file():
         libtatsu.write_text(s.replace(marker, marker + '\nTERMUX_PKG_BUILD_DEPENDS="zstd"'))
 
 # Codeberg occasionally returns gateway timeouts for the archive endpoint.
-# The download query selects its static attachment handler, which is more
-# reliable on GitHub-hosted runners while preserving the same tarball bytes.
+# Select the Git transport and the release tag expected by this recipe.
 xmppc = root / 'packages/xmppc/build.sh'
 if xmppc.is_file():
     s = xmppc.read_text()
     s = s.replace('TERMUX_PKG_SRCURL=https://codeberg.org/Anoxinon_e.V./xmppc/archive/${TERMUX_PKG_VERSION}.tar.gz',
-                  'TERMUX_PKG_SRCURL=https://codeberg.org/Anoxinon_e.V./xmppc.git\nTERMUX_PKG_GIT_BRANCH=main')
+                  'TERMUX_PKG_SRCURL=git+https://codeberg.org/Anoxinon_e.V./xmppc.git\nTERMUX_PKG_GIT_BRANCH=$TERMUX_PKG_VERSION')
     s = s.replace('TERMUX_PKG_SHA256=05259ec5cba25f693edfe01389a3405835404539c7817fb208c201e29480e6b7\n', '')
     xmppc.write_text(s)
 
@@ -765,6 +764,16 @@ for dictionary in ('hunspell-fr', 'hunspell-hu'):
     current = current.replace(
         'https://cgit.freedesktop.org/libreoffice/dictionaries/plain/hu_HU/',
         'https://raw.githubusercontent.com/LibreOffice/dictionaries/master/hu_HU/')
+    revision = '79195b017e6d70151337856c59e7d13d311d6630'
+    current = current.replace('LibreOffice/dictionaries/master/', f'LibreOffice/dictionaries/{revision}/')
+    for old_hash, pinned_hash in (
+        ('4730775ff4488c4a9aa4833393c8b2187126336eed766866300a58a75fe874f0', 'c176610cd5dc4846806a65ddd029f422d87978bf58f224aa44222662a16a2de5'),
+        ('b99447ab2e655c1e4b64509cfd2e6c24821242bff1f971b49eac723e388a2d19', 'b78a868e31dd6e373b6c3217969afb898a9acde828a5e7ef97308da42218c88c'),
+        ('cd2c7ae61d509dbb6eb298b8185e3b0c1cc2ed1f39d9ef146efd05e28fd541dc', '52b17fc3d53b6935eab747a71894507d702f7f0fde379c819c16cc803005fc84'),
+        ('7fbfe784398e6605cae9d75988187cd59e8cfa1040cc30783a55cd92d3b9ea41', 'f3a2748dd535cfde2142ab17d0f7f8e4787b03fb25a60829c69ac8d493db4802'),
+        ('2ec787f2992a8affe82a9aa912a0a881b21dfa6a61dc8a35aa160e5e41565bda', '97293d670ad4a3b8e7eebef7e25c6e8e939b914c64b6b4672b2bf416b768f990'),
+    ):
+        current = current.replace(old_hash, pinned_hash)
     file.write_text(current)
 
 fcl = root / 'packages/libfcl/build.sh'
