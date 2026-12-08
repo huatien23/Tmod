@@ -19,8 +19,10 @@ if tree.get('truncated'):
     raise RuntimeError('Termux recipe tree was truncated')
 available = {entry['path'][9:-9] for entry in tree['tree']
              if entry['path'].startswith('packages/') and entry['path'].endswith('/build.sh')}
+available.update(p.parent.name for p in Path(__file__).with_name('extra-recipes').glob('*/build.sh'))
 if len(sys.argv) > 1 and sys.argv[1] == '--missing':
-    recipes = sorted(set(Path('build-audit/missing-recipes.txt').read_text().split()) & available)
+    from missing_recipes import missing_recipes
+    recipes = missing_recipes((entry['path'] for entry in tree['tree']), available, os.environ['GITHUB_TOKEN'])
 elif len(sys.argv) > 2 and sys.argv[1] == '--file':
     recipes = sorted(set(Path(sys.argv[2]).read_text().split()) & available)
 else:

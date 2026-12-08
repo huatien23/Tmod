@@ -5,6 +5,11 @@ import json
 import sys
 
 root = Path(sys.argv[1])
+for recipe in Path(__file__).with_name('extra-recipes').glob('*/build.sh'):
+    target = root / 'packages' / recipe.parent.name
+    if not target.exists():
+        target.mkdir()
+        (target / 'build.sh').write_bytes(recipe.read_bytes())
 props = root / 'scripts/properties.sh'
 s = props.read_text()
 old = 'TERMUX_APP__PACKAGE_NAME="com.termux"'
@@ -740,6 +745,12 @@ swap('packages/libfcl/build.sh',
 swap('packages/libgf2x/build.sh',
      'termux_step_pre_configure() {\n',
      'termux_step_pre_configure() {\n\texport CC_FOR_BUILD="clang -std=gnu89"\n')
+asciinema = root / 'packages/asciinema/build.sh'
+s = asciinema.read_text()
+if 'asciinema-*/out/' in s:
+    s = s.replace('cargo build --jobs', 'ASCIINEMA_GEN_DIR="$TERMUX_PKG_BUILDDIR/generated" cargo build --jobs')
+    s = s.replace('"target/${CARGO_TARGET_NAME}/release/build/"asciinema-*/out/', '"$TERMUX_PKG_BUILDDIR/generated"/')
+    asciinema.write_text(s)
 # NTL configure is a host shell wrapper around Perl. Keep the Android
 # emulator for generated target probes, but run build tools on the host.
 swap('packages/libntl/build.sh',
