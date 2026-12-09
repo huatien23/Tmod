@@ -578,6 +578,20 @@ swap('packages/tcc/build.sh',
 swap('packages/smalltalk/build.sh',
      '"$TERMUX_PKG_SRCDIR"/configure --disable-gtk',
      'CFLAGS="${CFLAGS:-} -std=gnu99" "$TERMUX_PKG_SRCDIR"/configure --disable-gtk')
+# Both glibc and the Tmod libiconv header advance a char ** input cursor.
+(root / 'packages/smalltalk/iconv-input.patch').write_text('''--- a/packages/iconv/iconv.c
++++ b/packages/iconv/iconv.c
+@@ -68 +68 @@
+-  const char *inbuf;
++  char *inbuf;
+''')
+# The contrib sub-makes change directories while resolving REQUIRE.
+(root / 'packages/sbcl/absolute-contrib-home.patch').write_text('''--- a/make-target-contrib.sh
++++ b/make-target-contrib.sh
+@@ -44 +44 @@
+-SBCL_HOME="$SBCL_TOP/obj/sbcl-home"
++SBCL_HOME="$(pwd -P)/obj/sbcl-home"
+''')
 swap('packages/deno/build.sh',
      'export DENO_SKIP_CROSS_BUILD_CHECK=1',
      """export DENO_SKIP_CROSS_BUILD_CHECK=1
