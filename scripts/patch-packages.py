@@ -591,6 +591,10 @@ swap('packages/tcc/build.sh',
 swap('packages/smalltalk/build.sh',
      '"$TERMUX_PKG_SRCDIR"/configure --disable-gtk',
      'CFLAGS="${CFLAGS:-} -std=gnu99" "$TERMUX_PKG_SRCDIR"/configure --disable-gtk')
+# Both builds compile the same Expat binding. Apply upstream's ABI patch
+# before the host build, leaving the patched source for the target build.
+expat_patch = root / 'packages/smalltalk/expat.c.patch'
+expat_patch.rename(expat_patch.with_suffix('.patch.beforehostbuild'))
 # Both glibc and the Tmod libiconv header advance a char ** input cursor.
 (root / 'packages/smalltalk/iconv-input.patch.beforehostbuild').write_text('''--- a/packages/iconv/iconv.c
 +++ b/packages/iconv/iconv.c
