@@ -579,7 +579,7 @@ swap('packages/smalltalk/build.sh',
      '"$TERMUX_PKG_SRCDIR"/configure --disable-gtk',
      'CFLAGS="${CFLAGS:-} -std=gnu99" "$TERMUX_PKG_SRCDIR"/configure --disable-gtk')
 # Both glibc and the Tmod libiconv header advance a char ** input cursor.
-(root / 'packages/smalltalk/iconv-input.patch').write_text('''--- a/packages/iconv/iconv.c
+(root / 'packages/smalltalk/iconv-input.patch.beforehostbuild').write_text('''--- a/packages/iconv/iconv.c
 +++ b/packages/iconv/iconv.c
 @@ -68 +68 @@
 -  const char *inbuf;
