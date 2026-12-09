@@ -31,6 +31,19 @@ for old, new in (
 props.write_text(s)
 
 repo_json = root / 'repo.json'
+# command-not-found reads Contents indexes to generate command suggestions.
+# Keep that metadata source independent of Tmod's installable .deb repositories.
+(root / 'command-contents-repos.json').write_bytes(repo_json.read_bytes())
+(root / 'packages/command-not-found/tmod-contents.patch').write_text('''--- a/generate-db.js
++++ b/generate-db.js
+@@ -25 +25 @@
+-const repos = JSON.parse(await readFile(join(TERMUX_SCRIPTDIR, "repo.json")));
++const repos = JSON.parse(await readFile(join(TERMUX_SCRIPTDIR, "command-contents-repos.json")));
+@@ -178 +178,2 @@
+-      fileMap.set(path, packageName);
++      const upstreamPrefix = "data/data/com.termux/files/usr/";
++      fileMap.set(path.startsWith(upstreamPrefix) ? TERMUX_PREFIX.substring(1) + "/" + path.slice(upstreamPrefix.length) : path, packageName);
+''')
 repos = json.loads(repo_json.read_text())
 assert repos['packages']['url'].startswith('https://'), 'main repository URL changed upstream'
 repos['packages']['url'] = 'https://huatien23.github.io/Tmod/apt'
