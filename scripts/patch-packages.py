@@ -555,6 +555,68 @@ def swap(relative, old_text, new_text):
     file.write_text(current.replace(old_text, new_text, 1))
     print('patched', relative)
 
+# Restore the exact upstream revision from Software Heritage. Its file-tree
+# checksum is still verified by the upstream post-source hook.
+robot_dir = root / 'packages/robotfindskitten'
+robot = robot_dir / 'build.sh'
+archive = Path(__file__).with_name('recipe-inputs') / 'robotfindskitten-58155f8d3459e30ad393e2d7c23ad0c8eeb96df2.tar.gz'
+(robot_dir / archive.name).write_bytes(archive.read_bytes())
+recipe = robot.read_text()
+start = recipe.index('termux_step_post_get_source() {')
+end = recipe.index('\tlocal s=$(find', start)
+robot.write_text(recipe[:start] + f"""termux_step_get_source() {{
+    mkdir -p "$TERMUX_PKG_SRCDIR"
+    tar xf "$TERMUX_PKG_BUILDER_DIR/{archive.name}" -C "$TERMUX_PKG_SRCDIR"
+}}
+
+termux_step_post_get_source() {{
+""" + recipe[end:])
+
+swap('packages/tcc/build.sh',
+     '\n\t./configure --targetos=Termux --cpu="$TERMUX_ARCH"',
+     '\n\t./configure --targetos=Termux --cpu="$TERMUX_ARCH" --prefix="$TERMUX_PREFIX" --sysroot="$TERMUX_PREFIX"')
+swap('packages/smalltalk/build.sh',
+     '"$TERMUX_PKG_SRCDIR"/configure --disable-gtk',
+     'CFLAGS="${CFLAGS:-} -std=gnu99" "$TERMUX_PKG_SRCDIR"/configure --disable-gtk')
+swap('packages/deno/build.sh',
+     'export DENO_SKIP_CROSS_BUILD_CHECK=1',
+     """export DENO_SKIP_CROSS_BUILD_CHECK=1
+    # Cargo gives global flags precedence over the target flags below,
+    # including the archive implementing __clear_cache.
+    export CARGO_TARGET_${env_name}_RUSTFLAGS+=" ${RUSTFLAGS:-}"
+    unset RUSTFLAGS""")
+swap('packages/codex/build.sh',
+     'termux_step_make() {',
+     """termux_step_make() {
+    export CARGO_PROFILE_RELEASE_LTO=false
+    export CARGO_PROFILE_RELEASE_DEBUG=0
+    TERMUX_PKG_MAKE_PROCESSES=2""")
+# Use only the matching C++ header of the host scanner generator.
+# Adding the entire host include path would mix glibc and Bionic headers.
+flex_setup = """
+    local flex_headers="$TERMUX_PKG_TMPDIR/flex-headers"
+    mkdir -p "$flex_headers"
+    if [[ -s /usr/include/FlexLexer.h ]]; then
+        cp /usr/include/FlexLexer.h "$flex_headers/"
+    elif [[ "$(flex --version)" == 'flex 2.6.4' ]]; then
+        termux_download https://raw.githubusercontent.com/westes/flex/v2.6.4/src/FlexLexer.h \
+            "$flex_headers/FlexLexer.h" ee9859d6b3027ed565f98f42744e438ab31b2cd2e9f797ddf870029ca2021686
+    else
+        termux_error_exit "Missing header for $(flex --version)"
+    fi
+    export CPATH="$flex_headers${CPATH:+:$CPATH}"
+"""
+swap('packages/openfoam/build.sh', 'termux_step_pre_configure() {',
+     'termux_step_pre_configure() {' + flex_setup)
+swap('packages/lilypond/build.sh', 'termux_step_post_make_install() {',
+     'termux_step_pre_configure() {' + flex_setup + '}\n\ntermux_step_post_make_install() {')
+swap('packages/sbcl/build.sh', '\t\ttermux_setup_proot',
+     """\t\ttermux_setup_proot
+        # Use the updated static emulator supplied by the runner for the full cross test suite.
+        if [[ "$TERMUX_ARCH" == aarch64 && -x "$TERMUX_SCRIPTDIR/tmod-qemu-aarch64" ]]; then
+            install -m755 "$TERMUX_SCRIPTDIR/tmod-qemu-aarch64" "$TERMUX_COMMON_CACHEDIR/proot-bin-aarch64/qemu-aarch64"
+        fi""")
+
 swap('packages/libceres-solver/build.sh',
      'http://ceres-solver.org/ceres-solver-$TERMUX_PKG_VERSION.tar.gz',
      'https://github.com/ceres-solver/ceres-solver/archive/refs/tags/${TERMUX_PKG_VERSION}.tar.gz')

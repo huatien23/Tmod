@@ -8,6 +8,11 @@ on:
         type: choice
         options: [all, missing]
         default: all
+      swift_target:
+        description: Target for a single Swift SDK and runtime build
+        type: choice
+        options: [aarch64, arm, x86_64]
+        default: aarch64
       recipes:
         description: Explicit recipe names. Used instead of selection when not empty.
         required: false
@@ -64,14 +69,21 @@ jobs:
           python3 scripts/patch-packages.py "$RUNNER_TEMP/termux-packages"
           python3 scripts/cache-release-assets.py "$RUNNER_TEMP/termux-packages"
       - uses: actions/cache/restore@v4
+        if: inputs.swift_target == 'aarch64' || !inputs.swift_target
         with:
           path: ${{ runner.temp }}/termux-packages/output
           key: tmod-debs-${{ github.run_id }}-${{ strategy.job-index }}
           restore-keys: tmod-debs-
       - name: Record restored packages
         run: find "$RUNNER_TEMP/termux-packages/output" -maxdepth 1 -name '*.deb' -printf '%f\n' > "$RUNNER_TEMP/tmod-baseline.txt" || true
-      - name: Reserve runner resources for git-annex
-        if: contains(format(' {0} ', matrix.packages), ' git-annex ')
+      - name: Prepare static QEMU for SBCL tests
+        if: contains(format(' {0} ', matrix.packages), ' sbcl ')
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq qemu-user-static
+          install -m755 /usr/bin/qemu-aarch64-static "$RUNNER_TEMP/termux-packages/tmod-qemu-aarch64"
+      - name: Reserve runner resources for large builds
+        if: contains(format(' {0} ', matrix.packages), ' git-annex ') || contains(format(' {0} ', matrix.packages), ' codex ') || matrix.packages == 'swift'
         run: |
           # Cross compilation uses the NDK inside Docker, not the hosted Android SDK.
           sudo rm -rf /usr/local/lib/android/sdk
@@ -87,6 +99,7 @@ jobs:
       - name: Build recipes
         shell: bash
         env:
+          BUILD_ARCH: ${{ inputs.swift_target || 'aarch64' }}
           PACKAGE_RECIPES: ${{ matrix.packages }}
         run: |
           cd "$RUNNER_TEMP/termux-packages"
@@ -96,12 +109,22 @@ jobs:
             monitor_pid=$!
             trap 'kill "$monitor_pid" 2>/dev/null || true' EXIT
           fi
+          dependency_flags=-I
+          case "$BUILD_ARCH" in
+            aarch64) ;;
+            arm|x86_64)
+              [[ "$PACKAGE_RECIPES" == swift ]] || exit 1
+              # Tmod publishes arm64 dependencies. Build other targets from source.
+              dependency_flags=""
+              ;;
+            *) exit 1 ;;
+          esac
           failures=0
           : > "$RUNNER_TEMP/failed-recipes.txt"
           for recipe in $PACKAGE_RECIPES; do
             # The Android linker path is created inside the builder container;
             # run as root so /system/bin/linker64 can be installed there.
-            if ! TERMUX_DOCKER_RUN_EXTRA_ARGS="--privileged ${TMOD_CONTAINER_LIMITS:-}" TERMUX_DOCKER_EXEC_EXTRA_ARGS="--user 0" ./scripts/run-docker.sh bash -lc "mkdir -p /system/bin /root; ln -sfn /home/builder/lib /root/lib; exec ./build-package.sh -I --reuse-built-packages -a aarch64 '$recipe'"; then
+            if ! TERMUX_DOCKER_RUN_EXTRA_ARGS="--privileged ${TMOD_CONTAINER_LIMITS:-}" TERMUX_DOCKER_EXEC_EXTRA_ARGS="--user 0" ./scripts/run-docker.sh bash -lc "mkdir -p /system/bin /root; ln -sfn /home/builder/lib /root/lib; exec ./build-package.sh $dependency_flags --reuse-built-packages -a '$BUILD_ARCH' '$recipe'"; then
               echo "Failed recipe: $recipe"
               TERMUX_DOCKER_EXEC_EXTRA_ARGS="--user 0" ./scripts/run-docker.sh bash -lc \
                 "find /root/.termux-build/'$recipe' -name config.log -type f -exec sh -c 'echo CONFIG_LOG:\$1; grep -n -C 8 -E \"CC_FOR_BUILD|build system compiler|conftest.*(error|failed)|fatal error\" \"\$1\" | tail -n 120' _ {} \\;" || true
@@ -122,14 +145,24 @@ jobs:
         if: always()
         env:
           GITHUB_TOKEN: ${{ github.token }}
+          BUILD_ARCH: ${{ inputs.swift_target || 'aarch64' }}
           TMOD_RELEASE_PREFIX: tmod-retry-${{ github.run_id }}-${{ strategy.job-index }}
           TMOD_BASELINE_FILE: ${{ runner.temp }}/tmod-baseline.txt
         run: |
-          if test -d "$RUNNER_TEMP/termux-packages/output"; then
-            python3 scripts/publish-package-batch.py "$RUNNER_TEMP/termux-packages/output"
+          output="$RUNNER_TEMP/termux-packages/output"
+          if [[ "$BUILD_ARCH" != aarch64 ]]; then
+            install -d "$RUNNER_TEMP/swift-subpackages"
+            for kind in sdk runtime; do
+              file=( "$output"/swift-"$kind"-"${BUILD_ARCH/_/-}"_*_all.deb )
+              [[ ${#file[@]} == 1 && -s "${file[0]}" ]]
+              cp "${file[0]}" "$RUNNER_TEMP/swift-subpackages/"
+            done
+            output="$RUNNER_TEMP/swift-subpackages"
+            unset TMOD_BASELINE_FILE
           fi
+          if [[ -d "$output" ]]; then python3 scripts/publish-package-batch.py "$output"; fi
       - uses: actions/cache/save@v4
-        if: always()
+        if: always() && (inputs.swift_target == 'aarch64' || !inputs.swift_target)
         with:
           path: ${{ runner.temp }}/termux-packages/output
           key: tmod-debs-${{ github.run_id }}-${{ strategy.job-index }}
