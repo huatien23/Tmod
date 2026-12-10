@@ -609,6 +609,19 @@ expat_patch.rename(expat_patch.with_suffix('.patch.beforehostbuild'))
 -SBCL_HOME="$SBCL_TOP/obj/sbcl-home"
 +SBCL_HOME="$(pwd -P)/obj/sbcl-home"
 ''')
+swap('packages/swift/build.sh', 'termux_step_make_install() {',
+     'termux_step_make_install() {\n\tmkdir -p "$TERMUX_PREFIX/opt/ndk-multilib/$TERMUX_HOST_PLATFORM/lib"')
+swap('packages/codex/build.sh',
+     '# ld.lld: error: undefined symbol: __clear_cache',
+     """# Let Cargo use the target flags, including the compiler runtime archive below.
+    export CARGO_TARGET_${env_name}_RUSTFLAGS+=" ${RUSTFLAGS:-}"
+    unset RUSTFLAGS""")
+swap('packages/deno/build.sh', 'termux_step_make() {',
+     """termux_step_make() {
+    TERMUX_PKG_MAKE_PROCESSES=2
+    export CARGO_PROFILE_RELEASE_LTO=false""")
+swap('packages/sbcl/build.sh', 'TMPDIR="$TERMUX_PREFIX/tmp"',
+     'TMPDIR="$TERMUX_PKG_TMPDIR"')
 swap('packages/deno/build.sh',
      'export DENO_SKIP_CROSS_BUILD_CHECK=1',
      """export DENO_SKIP_CROSS_BUILD_CHECK=1
@@ -639,6 +652,10 @@ flex_setup = """
 """
 swap('packages/openfoam/build.sh', 'termux_step_pre_configure() {',
      'termux_step_pre_configure() {' + flex_setup)
+swap('packages/openfoam/build.sh',
+     'local flex_headers="$TERMUX_PKG_TMPDIR/flex-headers"',
+     """local flex_headers="$TERMUX_PKG_TMPDIR/flex-headers"
+    sed -i '/^CC[[:space:]]*:=/s|$| -I'"$flex_headers"'|' "$TERMUX_PKG_SRCDIR/wmake/rules/General/Clang/c++" """.rstrip())
 swap('packages/lilypond/build.sh', 'termux_step_post_make_install() {',
      'termux_step_pre_configure() {' + flex_setup + '}\n\ntermux_step_post_make_install() {')
 swap('packages/sbcl/build.sh', '\t\ttermux_setup_proot',
