@@ -60,7 +60,7 @@ jobs:
             test "$(cat /data/TERMUX_ARCH)" = arm
             tar -C /data -I "zstd -T2 -3" -cf swift-arm-deps.tar.zst TERMUX_ARCH data/.built-packages data/com.huatiencode/files/usr
           '
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: inputs.swift_target == 'arm' && inputs.recipes == 'swift'
         with:
           name: swift-arm-deps
@@ -179,7 +179,7 @@ jobs:
           if (( failures > 0 )); then exit 1; fi
       - name: Upload failed recipe names
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: failed-recipes-${{ strategy.job-index }}
           path: ${{ runner.temp }}/failed-recipes.txt
