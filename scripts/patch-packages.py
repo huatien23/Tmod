@@ -620,6 +620,35 @@ swap('packages/deno/build.sh', 'termux_step_make() {',
      """termux_step_make() {
     TERMUX_PKG_MAKE_PROCESSES=2
     export CARGO_PROFILE_RELEASE_LTO=false""")
+# The minimal Android userspace lacks Bionic's packed zone database. Even
+# successful SBCL programs then emit diagnostics that corrupt stderr tests.
+swap('packages/sbcl/build.sh', '# run test suite inside proot',
+     """# Install Android's packed timezone database in the cross-test root.
+        local tzdata="$TERMUX_PKG_CACHEDIR/android-p-tzdata.b64"
+        termux_download 'https://android.googlesource.com/platform/system/timezone/+/e4796f3203d54a82558aa2bcd4c1b6c2a7c309dc/output_data/iana/tzdata?format=TEXT' \
+            "$tzdata" 42a5daad4ddf9f2337a0945a3833197758657a9c68636e08361490262565cc8c
+        mkdir -p /system/usr/share/zoneinfo
+        base64 -d "$tzdata" > /system/usr/share/zoneinfo/tzdata
+        # run test suite inside proot""")
+(root / 'packages/sbcl/test-child-heap.patch').write_text('''--- a/tests/run-tests.lisp
++++ b/tests/run-tests.lisp
+@@ -602,2 +602,3 @@
+           "--lose-on-corruption"
++          "--dynamic-space-size" "3072"
+            "--noinform"
+''')
+# Verify the symlink fixture before SBCL runs. Record its physical working
+# directory in the cross test so both the shell and Lisp resolve it there.
+(root / 'packages/sbcl/compiler-test-cwd.patch').write_text('''--- a/tests/compiler.test.sh
++++ b/tests/compiler.test.sh
+@@ -25,2 +25,5 @@
+ ln -s inscrutable/f00/f00_xyz_bad good.lisp
+-run_sbcl --eval '(setq *default-pathname-defaults* #P"")' \\
++test -r good.lisp || { ls -la; exit 1; }
++SBCL_TEST_CWD="$(pwd -P)/"
++export SBCL_TEST_CWD
++run_sbcl --eval '(setq *default-pathname-defaults* (pathname (sb-ext:posix-getenv "SBCL_TEST_CWD")))' \\
+''')
 swap('packages/sbcl/build.sh', 'TMPDIR="$TERMUX_PREFIX/tmp"',
      'TMPDIR="$TERMUX_PKG_TMPDIR"')
 swap('packages/deno/build.sh',
