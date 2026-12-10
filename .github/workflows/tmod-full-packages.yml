@@ -54,9 +54,10 @@ jobs:
           cd "$tree"
           TERMUX_DOCKER_RUN_EXTRA_ARGS=--privileged TERMUX_DOCKER_EXEC_EXTRA_ARGS="--user 0" ./scripts/run-docker.sh bash -lc '
             set -e
+            if [[ -L /system && ! -e /system ]]; then rm /system; fi
             mkdir -p /system/bin /root
             ln -sfn /home/builder/lib /root/lib
-            ./build-package.sh -a arm clang
+            ./build-package.sh -a arm libllvm
             test "$(cat /data/TERMUX_ARCH)" = arm
             tar -C /data -I "zstd -T2 -3" -cf swift-arm-deps.tar.zst TERMUX_ARCH data/.built-packages data/com.huatiencode/files/usr
           '
