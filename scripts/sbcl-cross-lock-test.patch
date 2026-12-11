@@ -1,0 +1,41 @@
+--- a/contrib/sb-posix/posix-tests.lisp
++++ b/contrib/sb-posix/posix-tests.lisp
+@@ -473,5 +473,6 @@
+ #-(or gc-stress win32 netbsd)
+ (deftest fcntl.flock.2
+-    (locally (declare (sb-ext:muffle-conditions sb-ext:compiler-note))
++    (block cross-query
++      (locally (declare (sb-ext:muffle-conditions sb-ext:compiler-note))
+       (let ((flock (make-instance 'sb-posix:flock
+                       :type sb-posix:f-wrlck
+@@ -480,4 +481,23 @@
+             (pathname (merge-pathnames #P"fcntl.flock.2" *test-directory*))
+             kid-status)
++        (when (sb-ext:posix-getenv "TMOD_SBCL_CROSS_TEST")
++          (return-from cross-query
++            (with-open-file (f pathname :direction :output)
++              (let* ((script "import fcntl, os, signal, sys
++with open(sys.argv[1], 'r+') as f:
++    fcntl.lockf(f, fcntl.LOCK_EX, 10)
++    print(os.getpid(), flush=True)
++    signal.alarm(60)
++    sys.stdin.buffer.read(1)")
++                     (helper (sb-ext:run-program
++                              "/usr/bin/python3" (list "-c" script (namestring (truename pathname)))
++                              :input :stream :output :stream :error *error-output* :wait nil)))
++                (unwind-protect
++                     (let ((owner (parse-integer (read-line (sb-ext:process-output helper)))))
++                       (assert (zerop (sb-posix:fcntl f sb-posix:f-getlk flock)))
++                       (if (= owner (sb-posix:flock-pid flock)) 42 86))
++                  (close (sb-ext:process-input helper))
++                  (sb-ext:process-wait helper)
++                  (sb-ext:process-close helper))))))
+         (catch 'test
+           (with-open-file (f pathname :direction :output)
+@@ -500,5 +520,5 @@
+                             1 (sb-posix:waitpid pid 0))))
+                     (throw 'test nil))))))
+-        kid-status))
++        kid-status)))
+   42)
+ 

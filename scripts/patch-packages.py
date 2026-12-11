@@ -630,6 +630,10 @@ swap('packages/sbcl/build.sh', '# run test suite inside proot',
         mkdir -p /system/usr/share/zoneinfo
         base64 -d "$tzdata" > /system/usr/share/zoneinfo/tzdata
         # run test suite inside proot""")
+(root / 'packages/sbcl/cross-lock-test.patch').write_bytes(
+    Path(__file__).with_name('sbcl-cross-lock-test.patch').read_bytes())
+swap('packages/sbcl/build.sh', 'echo "exit 0" >> make.sh',
+     'echo "exit 0" >> make.sh\n\t\texport TMOD_SBCL_CROSS_TEST=1')
 (root / 'packages/sbcl/test-child-heap.patch').write_text('''--- a/tests/run-tests.lisp
 +++ b/tests/run-tests.lisp
 @@ -602,2 +602,3 @@
